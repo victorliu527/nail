@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Hang Art" />
+  <title>Painting Hanger Calculator</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f2f2f7;
+      color: #1c1c1e;
+      min-height: 100vh;
+      padding: env(safe-area-inset-top, 16px) 16px env(safe-area-inset-bottom, 32px);
+    }
+
+    h1 {
+      font-size: 22px;
+      font-weight: 600;
+      margin: 24px 0 4px;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: #6e6e73;
+      margin-bottom: 24px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+
+    .field { margin-bottom: 18px; }
+    .field:last-child { margin-bottom: 0; }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      color: #6e6e73;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .input-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    input[type="number"] {
+      flex: 1;
+      font-size: 17px;
+      font-family: inherit;
+      padding: 10px 14px;
+      border: 1px solid #d1d1d6;
+      border-radius: 10px;
+      background: #f9f9fb;
+      color: #1c1c1e;
+      outline: none;
+      -webkit-appearance: none;
+    }
+
+    input[type="number"]:focus {
+      border-color: #007aff;
+      background: #fff;
+    }
+
+    .unit {
+      font-size: 15px;
+      color: #6e6e73;
+      white-space: nowrap;
+    }
+
+    .result-card {
+      background: #007aff;
+      border-radius: 16px;
+      padding: 24px 20px;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+
+    .result-label {
+      font-size: 13px;
+      color: rgba(255,255,255,0.75);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin-bottom: 8px;
+    }
+
+    .result-value {
+      font-size: 52px;
+      font-weight: 600;
+      color: #fff;
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+
+    .result-note {
+      font-size: 13px;
+      color: rgba(255,255,255,0.8);
+      line-height: 1.4;
+    }
+
+    .result-card.empty {
+      background: #e5e5ea;
+    }
+
+    .result-card.empty .result-label { color: #8e8e93; }
+    .result-card.empty .result-value { color: #8e8e93; }
+    .result-card.empty .result-note { color: #8e8e93; }
+
+    .result-card.error-state {
+      background: #ff3b30;
+    }
+
+    .diagram-card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 16px;
+    }
+
+    svg { display: block; width: 100%; }
+
+    @media (prefers-color-scheme: dark) {
+      body { background: #000; color: #f2f2f7; }
+      .card { background: #1c1c1e; }
+      input[type="number"] { background: #2c2c2e; border-color: #3a3a3c; color: #f2f2f7; }
+      input[type="number"]:focus { border-color: #0a84ff; background: #2c2c2e; }
+      label { color: #8e8e93; }
+      .unit { color: #8e8e93; }
+      .result-card.empty { background: #2c2c2e; }
+      .diagram-card { background: #1c1c1e; }
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Painting Hanger</h1>
+  <p class="subtitle">Centers your painting at 60″ from the floor.</p>
+
+  <div class="card">
+    <div class="field">
+      <label for="paintH">Height of painting</label>
+      <div class="input-row">
+        <input type="number" id="paintH" min="0" step="0.25" placeholder="e.g. 24" inputmode="decimal" />
+        <span class="unit">inches</span>
+      </div>
+    </div>
+    <div class="field">
+      <label for="wireD">Wire / hanger to top of painting</label>
+      <div class="input-row">
+        <input type="number" id="wireD" min="0" step="0.25" placeholder="e.g. 3" inputmode="decimal" />
+        <span class="unit">inches</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="result-card empty" id="resultCard">
+    <p class="result-label">Nail height from floor</p>
+    <p class="result-value" id="resultVal">—</p>
+    <p class="result-note" id="resultNote">Enter measurements above</p>
+  </div>
+
+  <div class="diagram-card">
+    <svg id="diagram" viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg" aria-label="Wall diagram showing nail placement"></svg>
+  </div>
+
+  <script>
+    const paintHInput = document.getElementById('paintH');
+    const wireDInput = document.getElementById('wireD');
+    const resultCard = document.getElementById('resultCard');
+    const resultVal = document.getElementById('resultVal');
+    const resultNote = document.getElementById('resultNote');
+    const svg = document.getElementById('diagram');
+
+    function calculate() {
+      const h = parseFloat(paintHInput.value);
+      const w = parseFloat(wireDInput.value);
+
+      if (isNaN(h) || isNaN(w) || h <= 0) {
+        setEmpty();
+        drawDiagram(null, null, null);
+        return;
+      }
+      if (w >= h) {
+        setError('Wire distance must be less than painting height');
+        drawDiagram(null, null, null);
+        return;
+      }
+
+      // Center of painting at 60", so nail = 60 - h/2 + w
+      // Wait: nail holds the wire which is w from top.
+      // Top of painting = 60 + h/2, so nail = top - w = 60 + h/2 - w
+      // But center at 60 means: center = 60, top = 60 + h/2
+      // nail = top - w = 60 + h/2 - w
+      const nail = 60 + h / 2 - w;
+
+      resultCard.className = 'result-card';
+      resultVal.textContent = nail.toFixed(2) + '″';
+      resultNote.textContent = 'Measure ' + nail.toFixed(2) + '″ up from the floor and mark your nail.';
+      drawDiagram(h, w, nail);
+    }
+
+    function setEmpty() {
+      resultCard.className = 'result-card empty';
+      resultVal.textContent = '—';
+      resultNote.textContent = 'Enter measurements above';
+    }
+
+    function setError(msg) {
+      resultCard.className = 'result-card error-state';
+      resultVal.textContent = '!';
+      resultNote.textContent = msg;
+    }
+
+    function drawDiagram(h, w, nail) {
+      const dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const tp = dark ? '#f2f2f7' : '#1c1c1e';
+      const ts = dark ? '#8e8e93' : '#6e6e73';
+      const frameFill = dark ? '#2c3e6b' : '#e8f0fd';
+      const frameStroke = dark ? '#4a7fff' : '#007aff';
+      const nailC = dark ? '#ffd60a' : '#d4820a';
+      const floorC = dark ? '#3a3a3c' : '#c7c7cc';
+      const centerC = dark ? '#30d158' : '#34c759';
+
+      if (!nail) {
+        svg.innerHTML = `<text x="150" y="100" text-anchor="middle" font-size="13" fill="${ts}" font-family="-apple-system,sans-serif">Diagram appears after calculation</text>`;
+        return;
+      }
+
+      const viewH = 200;
+      const viewW = 300;
+      const floorY = 185;
+      const ceilY = 10;
+      const wallH = floorY - ceilY;
+
+      // Scale: represent ~90 inches of wall
+      const totalInches = 90;
+      const scale = wallH / totalInches;
+
+      const nailY = floorY - nail * scale;
+      const paintBot = floorY - 60 * scale + (h / 2) * scale;
+      const paintTop = paintBot - h * scale;
+      const centerY = floorY - 60 * scale;
+      const wireY = paintTop + w * scale;
+
+      const paintX = 70;
+      const paintW = 130;
+
+      let out = '';
+
+      // Wall background
+      out += `<rect x="0" y="${ceilY}" width="${viewW}" height="${wallH}" fill="${dark ? '#1c1c1e' : '#f9f9fb'}"/>`;
+      // Floor
+      out += `<rect x="0" y="${floorY}" width="${viewW}" height="15" fill="${floorC}"/>`;
+      out += `<text x="8" y="${floorY - 4}" font-size="10" fill="${ts}" font-family="-apple-system,sans-serif">Floor</text>`;
+
+      // Painting frame
+      out += `<rect x="${paintX}" y="${paintTop}" width="${paintW}" height="${h * scale}" fill="${frameFill}" stroke="${frameStroke}" stroke-width="2" rx="3"/>`;
+      out += `<text x="${paintX + paintW / 2}" y="${paintTop + (h * scale) / 2 + 4}" text-anchor="middle" font-size="11" fill="${frameStroke}" font-family="-apple-system,sans-serif" font-weight="500">Painting</text>`;
+
+      // Center line
+      out += `<line x1="${paintX}" x2="${paintX + paintW}" y1="${centerY}" y2="${centerY}" stroke="${centerC}" stroke-width="1" stroke-dasharray="4,3"/>`;
+
+      // 60" annotation (right side)
+      const annX = paintX + paintW + 10;
+      out += `<line x1="${annX}" y1="${floorY}" x2="${annX}" y2="${centerY}" stroke="${centerC}" stroke-width="1"/>`;
+      out += `<line x1="${annX - 4}" y1="${centerY}" x2="${annX + 4}" y2="${centerY}" stroke="${centerC}" stroke-width="1"/>`;
+      out += `<line x1="${annX - 4}" y1="${floorY}" x2="${annX + 4}" y2="${floorY}" stroke="${centerC}" stroke-width="1"/>`;
+      out += `<text x="${annX + 6}" y="${(floorY + centerY) / 2 + 4}" font-size="10" fill="${centerC}" font-family="-apple-system,sans-serif">60″</text>`;
+
+      // Wire dashed line from nail to wire contact point
+      out += `<line x1="${paintX + paintW / 2}" y1="${nailY}" x2="${paintX + paintW / 2}" y2="${wireY}" stroke="${nailC}" stroke-width="1.5" stroke-dasharray="3,2"/>`;
+
+      // Nail
+      out += `<circle cx="${paintX + paintW / 2}" cy="${nailY}" r="5" fill="${nailC}"/>`;
+
+      // Nail height annotation (left side)
+      const leftX = paintX - 14;
+      out += `<line x1="${leftX}" y1="${floorY}" x2="${leftX}" y2="${nailY}" stroke="${nailC}" stroke-width="1"/>`;
+      out += `<line x1="${leftX - 4}" y1="${nailY}" x2="${leftX + 4}" y2="${nailY}" stroke="${nailC}" stroke-width="1"/>`;
+      out += `<line x1="${leftX - 4}" y1="${floorY}" x2="${leftX + 4}" y2="${floorY}" stroke="${nailC}" stroke-width="1"/>`;
+      const midLabelY = (floorY + nailY) / 2;
+      out += `<text x="${leftX - 6}" y="${midLabelY + 4}" text-anchor="middle" font-size="10" fill="${nailC}" font-family="-apple-system,sans-serif" transform="rotate(-90,${leftX - 6},${midLabelY + 4})">${nail.toFixed(1)}″</text>`;
+
+      svg.innerHTML = out;
+    }
+
+    paintHInput.addEventListener('input', calculate);
+    wireDInput.addEventListener('input', calculate);
+    calculate();
+
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', calculate);
+  </script>
+</body>
+</html>
